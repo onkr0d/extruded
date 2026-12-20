@@ -1,0 +1,572 @@
+/* ---------------------------------------------------------------------------
+   extruded: a neo-skeuomorphic material for Tailwind v4.
+
+     @import "tailwindcss";
+     @import "extruded/styles.css";
+
+   Three depths, reused everywhere:
+     raised  — a panel or card standing off the page
+     key     — a smaller raised control (buttons, chips, keycaps)
+     well    — a recessed container (lists, inputs, tracks)
+   plus `pressed`, the active state of a key (it sinks into the surface).
+
+   Layering is deliberate. Tokens and page rules sit in `base`, the React components' own
+   styles (`ex-*`) in `components`, so any Tailwind utility an app passes in `className`
+   wins without `!`. It also means Tailwind never has to scan this package.
+
+   Windows high contrast (`forced-colors`) drops every shadow and gradient, which is all the
+   depth there is, so each surface swaps its bevel for a 1px border on a solid background
+   there, and anything that is on turns the system highlight colour.
+   --------------------------------------------------------------------------- */
+
+/* `static`: always emit every token, so apps can use var(--color-*) from inline styles. */
+@theme static {
+  --color-ink: #171a1f;      /* page background */
+  --color-panel: #1a1e24;    /* flat surface, and the base under raised gradients */
+  --color-well: #15181d;     /* recessed base */
+
+  --color-accent: #4aa3ff;
+  --color-approve: #3fbf74;
+  --color-reject: #ed6b64;
+  --color-warn: #e0a33a;
+
+  /* Tailwind's neutral ramp, landed on this design's greys. Every tier that carries text
+     clears WCAG AA on the hardest surface it can sit on, not just on the page background.
+     `bun run contrast` checks it. */
+  --color-neutral-100: #e8eaee;   /* primary text */
+  --color-neutral-300: #c3c9d2;
+  --color-neutral-400: #9ba2ad;
+  --color-neutral-500: #9299a4;
+  --color-neutral-600: #8e95a1;
+  --color-neutral-700: #5a6270;   /* decorative only, never text */
+  --color-neutral-800: #1f242b;   /* hover/active surface */
+
+  /* Load Manrope yourself: Fontsource names it "Manrope Variable", Google Fonts "Manrope". */
+  --font-sans: "Manrope Variable", Manrope, system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  /* Dark is the default; `data-theme="light"` on <html> is the single override. */
+  :root {
+    color-scheme: dark;
+
+    --surface-raised: linear-gradient(145deg, #242a32, #191d23);
+    --surface-key: linear-gradient(145deg, #272d35, #1a1e24);
+    --surface-key-hi: linear-gradient(145deg, #2b323b, #1a1e24);
+
+    --shadow-raised: 6px 6px 14px rgba(0, 0, 0, .62), -5px -5px 12px rgba(255, 255, 255, .045);
+    /* The highlight is centred, unlike `raised`. A key is small with a tight radius, so an
+       offset highlight lands mostly outside the shape and reads as a smudge on one corner. */
+    --shadow-key: 4px 4px 9px rgba(0, 0, 0, .6), 0 0 10px rgba(255, 255, 255, .055);
+    --shadow-well: inset 5px 5px 11px rgba(0, 0, 0, .6), inset -4px -4px 9px rgba(255, 255, 255, .04);
+    --shadow-well-deep: inset 7px 7px 15px rgba(0, 0, 0, .7), inset -5px -5px 12px rgba(255, 255, 255, .035);
+    --shadow-pressed: inset 4px 4px 9px rgba(0, 0, 0, .72), inset -3px -3px 7px rgba(255, 255, 255, .05);
+    /* A slider's groove. Inset shadows paint over the background, so the full `well` shadow
+       would wash out the filled part. */
+    --shadow-groove: inset 1px 2px 4px rgba(0, 0, 0, .45);
+
+    /* Glow behind lit numerals and active marks. `-box` is the box-shadow form. */
+    --glow-accent: 0 0 12px rgba(74, 163, 255, .55);
+    --glow-approve: 0 0 12px rgba(63, 191, 116, .5);
+    --glow-accent-box: 0 0 8px rgba(74, 163, 255, .8);
+    --glow-approve-box: 0 0 8px rgba(63, 191, 116, .75);
+    --glow-reject-box: 0 0 8px rgba(236, 95, 87, .7);
+
+    /* Hairline a tinted key carries inside its bevel, so the tone reads at small sizes. */
+    --ring-accent: rgba(74, 163, 255, .3);
+    --ring-approve: rgba(63, 191, 116, .28);
+    --ring-reject: rgba(236, 95, 87, .28);
+    --ring-warn: rgba(224, 163, 58, .3);
+
+    /* Hairline separating stacked rows inside a well. */
+    --rule: rgba(255, 255, 255, .06);
+  }
+
+  /* Warm clay. */
+  :root[data-theme="light"] {
+    color-scheme: light;
+
+    --color-ink: #e7e4de;
+    --color-panel: #e9e6e0;
+    --color-well: #e0ddd6;
+
+    --color-accent: #1d5fa9;
+    --color-approve: #1e6c41;
+    --color-reject: #a73831;
+    --color-warn: #7d580f;
+
+    --color-neutral-100: #2c2f35;
+    --color-neutral-300: #4a4f57;
+    --color-neutral-400: #4f545e;
+    --color-neutral-500: #575b62;
+    --color-neutral-600: #5a5f66;
+    --color-neutral-700: #8b929c;   /* decorative only, never text */
+    --color-neutral-800: #ddd9d1;
+
+    --surface-raised: linear-gradient(145deg, #f4f2ee, #e0ddd6);
+    --surface-key: linear-gradient(145deg, #f4f2ee, #dedbd3);
+    --surface-key-hi: linear-gradient(145deg, #f6f4f0, #dedbd3);
+
+    --shadow-raised: 6px 6px 14px rgba(166, 158, 144, .5), -6px -6px 13px rgba(255, 255, 255, .95);
+    /* Tighter rim than dark: at this alpha a 10px blur cancels part of the cast shadow. */
+    --shadow-key: 4px 4px 9px rgba(166, 158, 144, .5), 0 0 5px rgba(255, 255, 255, .92);
+    --shadow-well: inset 5px 5px 11px rgba(166, 158, 144, .55), inset -4px -4px 10px rgba(255, 255, 255, .92);
+    --shadow-well-deep: inset 5px 5px 12px rgba(166, 158, 144, .7), inset -4px -4px 10px rgba(255, 255, 255, .9);
+    --shadow-pressed: inset 4px 4px 9px rgba(166, 158, 144, .7), inset -3px -3px 7px rgba(255, 255, 255, .9);
+    --shadow-groove: inset 1px 2px 4px rgba(120, 113, 101, .4);
+
+    --glow-accent: 0 0 10px rgba(31, 102, 180, .28);
+    --glow-approve: 0 0 10px rgba(34, 122, 73, .28);
+    --glow-accent-box: 0 0 6px rgba(31, 102, 180, .5);
+    --glow-approve-box: 0 0 6px rgba(34, 122, 73, .5);
+    --glow-reject-box: 0 0 6px rgba(178, 60, 52, .5);
+
+    --ring-accent: rgba(31, 102, 180, .45);
+    --ring-approve: rgba(34, 122, 73, .45);
+    --ring-reject: rgba(178, 60, 52, .45);
+    --ring-warn: rgba(138, 97, 17, .45);
+
+    --rule: rgba(120, 113, 101, .16);
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-ink);
+    color: var(--color-neutral-100);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    /* Manrope's default ligatures draw (c), (r) and (tm) as ©, ® and ™, which garbles text
+       like "section 4(c)". */
+    font-variant-ligatures: none;
+  }
+
+  /* The bevels look the same focused or not, so keyboard users need this drawn. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  /* Range inputs: recessed channel, raised thumb. The thumb's lit centre is what shows the
+     position: its surface alone is under 1.4:1 against the track. The -webkit- and -moz- rules can't be
+     grouped, because one unknown pseudo-element invalidates the whole selector list. */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    height: 22px;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 10px;
+    border-radius: 9999px;
+    background: var(--color-well);
+    box-shadow: var(--shadow-well);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 10px;
+    border-radius: 9999px;
+    background: var(--color-well);
+    box-shadow: var(--shadow-well);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 20px;
+    width: 20px;
+    margin-top: -5px;   /* centre the thumb on the 10px track */
+    border-radius: 9999px;
+    background: radial-gradient(circle, var(--color-accent) 4px, transparent 5px), var(--surface-key-hi);
+    box-shadow: 2px 2px 5px rgba(0, 0, 0, .5), var(--glow-accent);
+  }
+  input[type="range"]::-moz-range-thumb {
+    height: 20px;
+    width: 20px;
+    border: 0;
+    border-radius: 9999px;
+    background: radial-gradient(circle, var(--color-accent) 4px, transparent 5px), var(--surface-key-hi);
+    box-shadow: 2px 2px 5px rgba(0, 0, 0, .5), var(--glow-accent);
+  }
+
+  @media (forced-colors: active) {
+    :focus-visible { outline-color: CanvasText; }
+    input[type="range"]::-webkit-slider-runnable-track { box-sizing: border-box; border: 1px solid ButtonBorder; }
+    input[type="range"]::-moz-range-track { box-sizing: border-box; border: 1px solid ButtonBorder; }
+    input[type="range"]::-webkit-slider-thumb { margin-top: -6px; background: ButtonText; }
+    input[type="range"]::-moz-range-thumb { background: ButtonText; }
+  }
+
+  /* The depth is the design, the movement is not. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+  }
+}
+
+/* ---- the material, as utilities ----
+
+   Longhands only. Tailwind orders utilities by the properties they set and doesn't know the
+   `background` shorthand, so with it these would land after `bg-*` and `shadow-*` and beat
+   them. `bun test` checks the order. */
+
+@utility raised {
+  background-color: var(--color-panel);
+  background-image: var(--surface-raised);
+  box-shadow: var(--shadow-raised);
+  @media (forced-colors: active) { border: 1px solid CanvasText; background-color: Canvas; }
+}
+
+@utility key {
+  background-color: var(--color-panel);
+  background-image: var(--surface-key);
+  box-shadow: var(--shadow-key);
+  @media (forced-colors: active) { border: 1px solid ButtonBorder; background-color: ButtonFace; }
+}
+
+/* Tinted keys. Each is complete on its own: use it instead of `key`, not alongside it. An
+   element has one box-shadow, so a ring added by a second class would replace the bevel or be
+   replaced by it. Not called `ring-*`, which Tailwind already generates from the colours. */
+@utility key-accent {
+  background-color: var(--color-panel);
+  background-image: var(--surface-key);
+  box-shadow: var(--shadow-key), inset 0 0 0 1px var(--ring-accent);
+  @media (forced-colors: active) { border: 1px solid ButtonBorder; background-color: ButtonFace; }
+}
+@utility key-approve {
+  background-color: var(--color-panel);
+  background-image: var(--surface-key);
+  box-shadow: var(--shadow-key), inset 0 0 0 1px var(--ring-approve);
+  @media (forced-colors: active) { border: 1px solid ButtonBorder; background-color: ButtonFace; }
+}
+@utility key-reject {
+  background-color: var(--color-panel);
+  background-image: var(--surface-key);
+  box-shadow: var(--shadow-key), inset 0 0 0 1px var(--ring-reject);
+  @media (forced-colors: active) { border: 1px solid ButtonBorder; background-color: ButtonFace; }
+}
+@utility key-warn {
+  background-color: var(--color-panel);
+  background-image: var(--surface-key);
+  box-shadow: var(--shadow-key), inset 0 0 0 1px var(--ring-warn);
+  @media (forced-colors: active) { border: 1px solid ButtonBorder; background-color: ButtonFace; }
+}
+
+/* A key that is currently on/selected: sunk, not standing. */
+@utility pressed {
+  background-color: var(--color-well);
+  background-image: none;
+  box-shadow: var(--shadow-pressed);
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    border: 1px solid Highlight;
+    background-color: Highlight;
+    box-shadow: none;
+    color: HighlightText;
+  }
+}
+
+@utility well {
+  background-color: var(--color-well);
+  background-image: none;
+  box-shadow: var(--shadow-well);
+  @media (forced-colors: active) { border: 1px solid CanvasText; background-color: Canvas; }
+}
+
+@utility well-deep {
+  background-color: var(--color-well);
+  background-image: none;
+  box-shadow: var(--shadow-well-deep);
+  @media (forced-colors: active) { border: 1px solid CanvasText; background-color: Canvas; }
+}
+
+/* Numerals: mono and tabular, so columns line up. */
+@utility num {
+  font-family: ui-monospace, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility glow-accent { text-shadow: var(--glow-accent); }
+@utility glow-approve { text-shadow: var(--glow-approve); }
+
+/* ---- the React components ---- */
+
+@layer components {
+  .ex-panel {
+    border-radius: 18px;
+    padding: .75rem;
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-raised);
+  }
+  .ex-panel[data-flush] { padding: 0; }
+
+  .ex-well {
+    border-radius: 14px;
+    background: var(--color-well);
+    box-shadow: var(--shadow-well);
+  }
+  .ex-well[data-deep] { box-shadow: var(--shadow-well-deep); }
+
+  .ex-key {
+    border-radius: 12px;
+    padding: .5rem .875rem;
+    font-weight: 600;
+    color: var(--color-neutral-300);
+    background: var(--surface-key);
+    box-shadow: var(--shadow-key);
+    user-select: none;
+    transition: box-shadow .15s;
+  }
+  .ex-key[data-tone="muted"] { color: var(--color-neutral-400); }
+  .ex-key[data-tone="accent"] {
+    color: var(--color-accent);
+    box-shadow: var(--shadow-key), inset 0 0 0 1px var(--ring-accent);
+  }
+  .ex-key[data-tone="approve"] {
+    color: var(--color-approve);
+    box-shadow: var(--shadow-key), inset 0 0 0 1px var(--ring-approve);
+  }
+  .ex-key[data-tone="reject"] {
+    color: var(--color-reject);
+    box-shadow: var(--shadow-key), inset 0 0 0 1px var(--ring-reject);
+  }
+  .ex-key[data-tone="warn"] {
+    color: var(--color-warn);
+    box-shadow: var(--shadow-key), inset 0 0 0 1px var(--ring-warn);
+  }
+  /* A fixed square, for icons. */
+  .ex-key[data-square] {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    padding: 0;
+  }
+  .ex-key:disabled { opacity: .5; }
+  .ex-key.ex-key[data-on],
+  .ex-key.ex-key:active:not(:disabled) {
+    background: var(--color-well);
+    box-shadow: var(--shadow-pressed);
+  }
+
+  a.ex-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+  }
+  a.ex-key[data-square] { display: inline-grid; }
+
+  /* Keeps the width of its longest option in a crowded row, like a square key does, but never
+     outgrows its container. */
+  .ex-select {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    max-width: 100%;
+    color: var(--color-neutral-500);
+  }
+  .ex-select > select {
+    width: 100%;
+    appearance: none;
+    padding-right: 2.25rem;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .ex-select > svg {
+    position: absolute;
+    right: .75rem;
+    top: calc(50% - 8px);
+    pointer-events: none;
+  }
+  /* Windows draws the open list with the page's colours, not the select's gradient. */
+  .ex-select option { background: var(--color-panel); color: var(--color-neutral-100); }
+
+  .ex-switch {
+    appearance: none;
+    flex-shrink: 0;
+    width: 3.5rem;
+    height: 2rem;
+    padding: .25rem;
+    border-radius: 9999px;
+    background: var(--color-well);
+    box-shadow: var(--shadow-well);
+    cursor: pointer;
+  }
+  .ex-switch::before {
+    content: "";
+    display: block;
+    height: 1.5rem;
+    width: 1.5rem;
+    border-radius: 9999px;
+    background: var(--color-neutral-500);
+    box-shadow: var(--shadow-key);
+    transition: translate .15s, background-color .15s;
+  }
+  .ex-switch:checked::before { translate: 1.5rem; background: var(--color-accent); }
+  .ex-switch:disabled { opacity: .5; cursor: default; }
+
+  /* `--fill` is 0 to 1. The knob's centre travels the track less its own width, so the fill
+     does too; a plain percentage would drift out from under it at the ends. */
+  .ex-slider {
+    --stop: calc(10px + (100% - 20px) * var(--fill, 0));
+    width: 100%;
+  }
+  .ex-slider:disabled { opacity: .5; cursor: default; }
+  .ex-slider::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, var(--color-accent) var(--stop), var(--color-well) var(--stop));
+    box-shadow: var(--shadow-groove);
+  }
+  .ex-slider::-moz-range-track {
+    background: linear-gradient(to right, var(--color-accent) var(--stop), var(--color-well) var(--stop));
+    box-shadow: var(--shadow-groove);
+  }
+
+  .ex-pill {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: .375rem;
+    border-radius: 9999px;
+    padding: .25rem .75rem;
+    font-size: .75rem;
+    line-height: 1rem;
+    color: var(--color-neutral-400);
+    background: var(--surface-key);
+    box-shadow: var(--shadow-key);
+  }
+  .ex-pill > b {
+    font-family: ui-monospace, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-neutral-100);
+  }
+
+  .ex-keycap {
+    display: inline-grid;
+    place-items: center;
+    height: 1.75rem;
+    min-width: 1.75rem;
+    padding: 0 .375rem;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-neutral-400);
+    background: var(--surface-key);
+    box-shadow: var(--shadow-key);
+  }
+
+  .ex-segmented {
+    display: flex;
+    gap: .25rem;
+    border-radius: 14px;
+    padding: .25rem;
+    background: var(--color-well);
+    box-shadow: var(--shadow-well);
+  }
+  .ex-segment {
+    border-radius: 10px;
+    padding: .25rem .75rem;
+    font-size: .875rem;
+    line-height: 1.25rem;
+    color: var(--color-neutral-500);
+    transition: box-shadow .15s;
+  }
+  .ex-segment[aria-pressed="true"] {
+    color: var(--color-accent);
+    background: var(--surface-key);
+    box-shadow: var(--shadow-key);
+  }
+
+  .ex-stat {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: .125rem;
+    border-radius: 16px;
+    padding: .75rem;
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-raised);
+  }
+  .ex-stat > * {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ex-stat-value {
+    font-family: ui-monospace, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 600;
+    color: var(--color-accent);
+    text-shadow: var(--glow-accent);
+  }
+  .ex-stat[data-tone="approve"] .ex-stat-value {
+    color: var(--color-approve);
+    text-shadow: var(--glow-approve);
+  }
+  .ex-stat[data-tone="reject"] .ex-stat-value {
+    color: var(--color-reject);
+    text-shadow: none;
+  }
+  .ex-stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: var(--color-neutral-500);
+  }
+  .ex-stat-sub { font-size: 10px; color: var(--color-neutral-600); }
+
+  .ex-stepper, .ex-stepper-controls {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .ex-stepper-label { font-size: .75rem; color: var(--color-neutral-500); }
+  .ex-stepper-input {
+    width: 3.25rem;
+    border-radius: 8px;
+    padding: .125rem .25rem;
+    text-align: center;
+    font-family: ui-monospace, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: .875rem;
+    color: var(--color-neutral-100);
+    background: var(--color-well);
+    box-shadow: var(--shadow-well);
+  }
+
+  @media (forced-colors: active) {
+    .ex-panel, .ex-well, .ex-stat, .ex-segmented, .ex-pill, .ex-keycap { border: 1px solid CanvasText; background: Canvas; }
+    .ex-key, .ex-stepper-input { border: 1px solid ButtonBorder; background: ButtonFace; }
+    .ex-key:disabled { opacity: 1; border-color: GrayText; }
+    .ex-switch { border: 1px solid ButtonBorder; padding: calc(.25rem - 1px); background: ButtonFace; }
+    .ex-switch::before { background: ButtonText; }
+    .ex-switch:checked::before { background: Highlight; }
+    .ex-switch:disabled, .ex-slider:disabled { opacity: 1; border-color: GrayText; }
+    .ex-switch:disabled::before { background: GrayText; }
+    .ex-slider::-webkit-slider-runnable-track {
+      forced-color-adjust: none;
+      background: linear-gradient(to right, Highlight var(--stop), Canvas var(--stop));
+      box-shadow: none;
+    }
+    .ex-slider::-moz-range-track {
+      forced-color-adjust: none;
+      background: linear-gradient(to right, Highlight var(--stop), Canvas var(--stop));
+      box-shadow: none;
+    }
+    /* `!important` because a text colour in `className` would otherwise land on Highlight. */
+    .ex-key.ex-key[data-on],
+    .ex-key.ex-key:active:not(:disabled),
+    .ex-segment[aria-pressed="true"] {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      box-shadow: none;
+      color: HighlightText !important;
+    }
+  }
+}

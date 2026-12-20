@@ -1,0 +1,5 @@
+node_modules
+site
+.claude
+.DS_Store
+# dist/ is committed on purpose: installs from GitHub get no build step.
