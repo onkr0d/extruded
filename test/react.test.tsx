@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import {
-  Key, KeyLink, Segmented, Select, Slider, Stepper, Switch, ThemeKey, useMenu, useTheme,
+  Key, KeyLink, Listbox, Segmented, Select, Slider, Stepper, Switch, ThemeKey, useMenu, useTheme,
 } from "../src/index";
 
 beforeEach(() => {
@@ -169,4 +169,68 @@ test("Slider keeps its fill in step when uncontrolled", () => {
   expect(fill(slider)).toBe(0.2);
   fireEvent.change(slider, { target: { value: "80" } });
   expect(fill(slider)).toBe(0.8);
+});
+
+const FRUIT = [
+  "Apple", "Apricot", { value: "Banana", label: "Banana", disabled: true }, "Cherry",
+];
+
+function Fruit({ onChange }: { onChange?: (v: string) => void }) {
+  const [v, setV] = useState("Apple");
+  return <Listbox label="fruit" name="fruit" options={FRUIT} value={v}
+                  onChange={(n) => { setV(n); onChange?.(n); }} />;
+}
+
+test("Listbox picks with the mouse, closes, and submits with a form", async () => {
+  const ui = render(<form><Fruit /></form>);
+  const box = ui.getByRole("combobox", { name: "fruit" });
+  await userEvent.click(box);
+  await userEvent.click(ui.getByRole("option", { name: "Cherry" }));
+  expect(ui.queryByRole("listbox")).toBeNull();
+  expect(document.activeElement).toBe(box);
+  expect(new FormData(ui.container.querySelector("form")!).get("fruit")).toBe("Cherry");
+});
+
+test("Listbox arrows skip disabled options, and only Enter commits", async () => {
+  const onChange = mock();
+  const ui = render(<Fruit onChange={onChange} />);
+  const box = ui.getByRole("combobox");
+  const active = () => document.getElementById(box.getAttribute("aria-activedescendant")!)?.textContent;
+  await userEvent.tab();
+  await userEvent.keyboard("{ArrowDown}");
+  expect(active()).toBe("Apple");
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+  expect(active()).toBe("Cherry");
+  await userEvent.keyboard("{Escape}");
+  expect(ui.queryByRole("listbox")).toBeNull();
+  expect(onChange).not.toHaveBeenCalled();
+  await userEvent.keyboard("{Enter}{End}{Enter}");
+  expect(onChange.mock.calls).toEqual([["Cherry"]]);
+});
+
+test("Listbox ignores a click on a disabled option", async () => {
+  const onChange = mock();
+  const ui = render(<Fruit onChange={onChange} />);
+  await userEvent.click(ui.getByRole("combobox"));
+  await userEvent.click(ui.getByRole("option", { name: "Banana" }));
+  expect(ui.getByRole("listbox")).toBeTruthy();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test("Listbox jumps to what is typed", async () => {
+  const onChange = mock();
+  const ui = render(<Fruit onChange={onChange} />);
+  ui.getByRole("combobox").focus();
+  await userEvent.keyboard("apr{Enter}");
+  expect(onChange.mock.calls).toEqual([["Apricot"]]);
+});
+
+test("Listbox closes on a press outside, and stays closed after a pick inside a label", async () => {
+  const ui = render(<><label>Pick <Listbox options={FRUIT} value="Apple" onChange={() => {}} /></label><p>outside</p></>);
+  await userEvent.click(ui.getByRole("combobox"));
+  await userEvent.click(ui.getByText("outside"));
+  expect(ui.queryByRole("listbox")).toBeNull();
+  await userEvent.click(ui.getByRole("combobox"));
+  await userEvent.click(ui.getByRole("option", { name: "Cherry" }));
+  expect(ui.queryByRole("listbox")).toBeNull();
 });

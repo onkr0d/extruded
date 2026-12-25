@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  cx, Key, Keycap, KeyLink, Panel, Pill, Segmented, Select, Slider, Stat, Stepper, Switch,
+  cx, Key, Keycap, KeyLink, Listbox, Panel, Pill, Segmented, Select, Slider, Stat, Stepper, Switch,
   ThemeKey, useMenu, useTheme, Well,
 } from "../src/index";
 import type { Tone } from "../src/index";
@@ -10,6 +10,12 @@ import { Metronome } from "./metronome";
 
 const REPO = "https://github.com/onkr0d/extruded";
 const TONES: Tone[] = ["default", "muted", "accent", "approve", "reject", "warn"];
+const SORTS = [
+  "Newest first", "Oldest first", "Name, A to Z", "Most played",
+  { value: "Custom order", label: "Custom order", disabled: true },
+];
+const KEYS = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
+  .flatMap((k) => [`${k} major`, `${k} minor`]);
 const SURFACES = [
   ["raised", "A panel standing off the page"],
   ["key", "A smaller raised control"],
@@ -61,6 +67,8 @@ function Menu() {
 function Components() {
   const [bold, setBold] = useState(true);
   const [size, setSize] = useState("Medium");
+  const [sort, setSort] = useState("Newest first");
+  const [key, setKey] = useState("A minor");
   const [guests, setGuests] = useState(2);
   const [light, setLight] = useState(60);
 
@@ -83,6 +91,13 @@ function Components() {
       <Example name="Select" code={`<Select aria-label="Sort">\n  <option>Newest first</option>\n</Select>`}>
         <Select aria-label="Sort"><option>Newest first</option><option>Oldest first</option></Select>
         <Select aria-label="Locked" disabled><option>Disabled</option></Select>
+      </Example>
+
+      <Example name="Listbox" className="md:col-span-2"
+               code={`<Listbox label="Sort" options={["Newest first", "Oldest first"]}\n         value={sort} onChange={setSort} />`}>
+        <Listbox label="Sort" options={SORTS} value={sort} onChange={setSort} />
+        <Listbox label="Key" options={KEYS} value={key} onChange={setKey} />
+        <Listbox label="Locked" options={["Disabled"]} value="Disabled" onChange={() => {}} disabled />
       </Example>
 
       <Example name="Switch" code={`<label>\n  <Switch defaultChecked /> Wi-Fi\n</label>`}>

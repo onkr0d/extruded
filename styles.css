@@ -382,6 +382,95 @@
   /* Windows draws the open list with the page's colours, not the select's gradient. */
   .ex-select option { background: var(--color-panel); color: var(--color-neutral-100); }
 
+  /* The drawn counterpart of .ex-select: the same key, over a list of our own. */
+  .ex-listbox {
+    display: inline-flex;
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+  .ex-listbox > .ex-key {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: .5rem;
+    padding-right: .75rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ex-listbox > .ex-key:disabled { cursor: default; }
+  .ex-listbox > .ex-key > svg {
+    flex-shrink: 0;
+    color: var(--color-neutral-500);
+    transition: rotate .15s;
+  }
+  .ex-listbox > .ex-key[data-on] > svg { rotate: 180deg; }
+  .ex-listbox-value { display: grid; min-width: 0; flex: 1; }
+  .ex-listbox-value > * {
+    grid-area: 1 / 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ex-listbox-value > [aria-hidden] { visibility: hidden; }
+
+  /* `inset`, `margin`, `border` and `color` undo the browser's own [popover] styles. */
+  .ex-listbox-popup {
+    position: fixed;
+    inset: auto;
+    z-index: 50;
+    display: flex;
+    box-sizing: border-box;
+    max-width: calc(100vw - 16px);
+    margin: 0;
+    border: 0;
+    border-radius: 16px;
+    padding: .375rem;
+    overflow: visible;
+    color: var(--color-neutral-400);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-raised);
+  }
+  .ex-listbox-list {
+    display: flex;
+    min-width: 0;
+    max-height: 20rem;
+    flex: 1;
+    flex-direction: column;
+    gap: .125rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding: .25rem;
+    border-radius: 12px;
+    padding: .25rem;
+    background: var(--color-well);
+    box-shadow: var(--shadow-well);
+  }
+  .ex-option {
+    flex-shrink: 0;
+    border-radius: 9px;
+    padding: .375rem .625rem;
+    font-size: .875rem;
+    line-height: 1.25rem;
+    font-weight: 400;
+    color: var(--color-neutral-400);
+    user-select: none;
+    cursor: pointer;
+  }
+  .ex-option[data-active] { color: var(--color-neutral-100); background: var(--color-neutral-800); }
+  .ex-option[aria-selected="true"] {
+    color: var(--color-accent);
+    background: var(--surface-key);
+    box-shadow: var(--shadow-key);
+  }
+  .ex-option[aria-selected="true"][data-active] {
+    box-shadow: var(--shadow-key), inset 0 0 0 1px var(--ring-accent);
+  }
+  .ex-option[aria-disabled] { opacity: .5; cursor: default; }
+  @media (pointer: coarse) {
+    .ex-option { padding-block: .75rem; }
+  }
+
   .ex-switch {
     appearance: none;
     flex-shrink: 0;
@@ -540,7 +629,7 @@
   }
 
   @media (forced-colors: active) {
-    .ex-panel, .ex-well, .ex-stat, .ex-segmented, .ex-pill, .ex-keycap { border: 1px solid CanvasText; background: Canvas; }
+    .ex-panel, .ex-well, .ex-stat, .ex-segmented, .ex-pill, .ex-keycap, .ex-listbox-popup { border: 1px solid CanvasText; background: Canvas; }
     .ex-key, .ex-stepper-input { border: 1px solid ButtonBorder; background: ButtonFace; }
     .ex-key:disabled { opacity: 1; border-color: GrayText; }
     .ex-switch { border: 1px solid ButtonBorder; padding: calc(.25rem - 1px); background: ButtonFace; }
@@ -561,12 +650,17 @@
     /* `!important` because a text colour in `className` would otherwise land on Highlight. */
     .ex-key.ex-key[data-on],
     .ex-key.ex-key:active:not(:disabled),
-    .ex-segment[aria-pressed="true"] {
+    .ex-segment[aria-pressed="true"],
+    .ex-option[aria-selected="true"] {
       forced-color-adjust: none;
       border-color: Highlight;
       background: Highlight;
       box-shadow: none;
       color: HighlightText !important;
     }
+    .ex-listbox > .ex-key > svg { color: inherit; }
+    .ex-option[data-active] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .ex-option[aria-selected="true"][data-active] { box-shadow: none; outline: 1px solid HighlightText; outline-offset: -4px; }
+    .ex-option[aria-disabled] { opacity: 1; color: GrayText; }
   }
 }

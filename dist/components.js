@@ -20,12 +20,14 @@ export const Key = forwardRef(function Key({ tone = "default", on, size, classNa
 export const KeyLink = forwardRef(function KeyLink({ tone = "default", size, className, style, ...rest }, ref) {
     return (_jsx("a", { ref: ref, "data-tone": tone, "data-square": size !== undefined || undefined, className: cx("ex-key", className), style: size === undefined ? style : { height: size, width: size, ...style }, ...rest }));
 });
+/** The arrow on Select and Listbox. Not part of the public API. */
+export const Chevron = () => (_jsx("svg", { viewBox: "0 0 16 16", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: _jsx("path", { d: "M4 6l4 4 4-4" }) }));
 /**
  * A native <select> drawn as a key. Props go to the <select>, except `className` and `style`,
  * which go to the wrapper that sets its width.
  */
 export const Select = forwardRef(function Select({ className, style, ...rest }, ref) {
-    return (_jsxs("span", { className: cx("ex-select", className), style: style, children: [_jsx("select", { ref: ref, className: "ex-key", ...rest }), _jsx("svg", { viewBox: "0 0 16 16", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: _jsx("path", { d: "M4 6l4 4 4-4" }) })] }));
+    return (_jsxs("span", { className: cx("ex-select", className), style: style, children: [_jsx("select", { ref: ref, className: "ex-key", ...rest }), _jsx(Chevron, {})] }));
 });
 /** An on/off switch: a native checkbox, so wrap it in a <label> or give it an aria-label. */
 export const Switch = forwardRef(function Switch({ className, ...rest }, ref) {

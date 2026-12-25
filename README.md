@@ -13,7 +13,7 @@ a thin React layer on top. Dark ink by default, warm clay for light.
 ## Install
 
 ```bash
-bun add github:onkr0d/extruded#v0.2.1
+bun add github:onkr0d/extruded#v0.3.0
 ```
 
 Use `npm install` or `pnpm add` with the same address if you prefer. It needs Tailwind CSS 4, and
@@ -65,7 +65,7 @@ key, use the same one here.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/components-light.webp">
-  <img src="docs/components-dark.webp" alt="Every component with its code: Key in six tones, KeyLink, Select, Switch, Slider, Segmented, Stepper, Stat, Pill, Keycap and useMenu.">
+  <img src="docs/components-dark.webp" alt="Every component with its code: Key in six tones, KeyLink, Select, Listbox, Switch, Slider, Segmented, Stepper, Stat, Pill, Keycap and useMenu.">
 </picture>
 
 | | |
@@ -74,6 +74,7 @@ key, use the same one here.
 | `Key` `KeyLink` | a button and a link; `tone` tints them, `size` makes a square, `on` holds a `Key` down |
 | `Select` `Switch` `Slider` | native form controls |
 | `Segmented` | pick one of a few options |
+| `Listbox` | a select whose open list matches too |
 | `Stepper` | − and + around a number you can also type |
 | `Stat` `Pill` `Keycap` | a big readout, a tag, a shortcut hint |
 | `ThemeKey` `useTheme` | the light and dark toggle |
@@ -104,6 +105,26 @@ it in `<label>` or pass `aria-label`.
 - `Slider` accepts `NaN` for `max` and `value`, so a video's duration can go straight in.
 - For a router's own link component, or outside React, use the class:
   `<Link className="ex-key" data-tone="accent">`.
+
+### Select or Listbox
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/listbox-light.webp">
+  <img src="docs/listbox-dark.webp" width="544" alt="An open Listbox: the key is pressed in, and its options sit in a recessed tray with the chosen one raised.">
+</picture>
+
+Both look the same closed. `Select` opens the system's own list. `Listbox` draws its list in the
+material, and takes `options`, `value` and `onChange` like `Segmented`.
+
+```tsx
+<Listbox label="Sort" value={sort} onChange={setSort} options={[
+  "Newest first",
+  { value: "custom", label: "Custom order", disabled: true },
+]} />
+```
+
+`Listbox` handles the keyboard, type-to-jump and staying on screen, and `name` submits its value
+with a form. It has no `required`, and resetting a form doesn't reset it.
 
 ## The material
 

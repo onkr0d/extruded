@@ -81,6 +81,14 @@ export const KeyLink = forwardRef<HTMLAnchorElement, KeyLinkProps>(function KeyL
   );
 });
 
+/** The arrow on Select and Listbox. Not part of the public API. */
+export const Chevron = () => (
+  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"
+       strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 6l4 4 4-4" />
+  </svg>
+);
+
 export type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "multiple" | "size">;
 
 /**
@@ -93,10 +101,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   return (
     <span className={cx("ex-select", className)} style={style}>
       <select ref={ref} className="ex-key" {...rest} />
-      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"
-           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M4 6l4 4 4-4" />
-      </svg>
+      <Chevron />
     </span>
   );
 });

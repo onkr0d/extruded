@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- New: `Listbox`, a select whose open list is drawn in the material. `Select` is still native.
+
 ## 0.2.1
 
 - `Select` no longer shrinks below its text in a crowded flex row. Options too long for the

@@ -31,6 +31,8 @@ export interface KeyLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
 }
 /** A link that looks like a Key: navigation, downloads, calls to action. */
 export declare const KeyLink: import("react").ForwardRefExoticComponent<KeyLinkProps & import("react").RefAttributes<HTMLAnchorElement>>;
+/** The arrow on Select and Listbox. Not part of the public API. */
+export declare const Chevron: () => import("react").JSX.Element;
 export type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "multiple" | "size">;
 /**
  * A native <select> drawn as a key. Props go to the <select>, except `className` and `style`,
